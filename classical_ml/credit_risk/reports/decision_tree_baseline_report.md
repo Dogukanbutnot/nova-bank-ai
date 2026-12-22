@@ -27,10 +27,10 @@ Diğer parametreler sklearn varsayılanıdır (`max_depth=None`, `min_samples_sp
 
 | Parametre | Seçilen değer |
 |---|---|
-| `max_depth` | TODO |
-| `min_samples_split` | TODO |
-| `min_samples_leaf` | TODO |
-| `criterion` | TODO |
+| `max_depth` | 12 |
+| `min_samples_split` | 50 |
+| `min_samples_leaf` | 1 |
+| `criterion` | 'gini' |
 
 **Preprocessing:** LR baseline ile aynı `build_preprocessor()` (ayrıntı: `baseline_model_report.md`, Bölüm 3). Preprocessing ve model tek sklearn `Pipeline` içindedir. Ağaç tabanlı modeller ölçeklemeye duyarlı değildir; aynı girdi, karşılaştırmanın adil olması içindir. Preprocessing sonrası özellik sayısı: TODO.
 
@@ -40,9 +40,9 @@ Diğer parametreler sklearn varsayılanıdır (`max_depth=None`, `min_samples_sp
 
 | Öğe | Değer |
 |---|---|
-| Train satır sayısı | TODO |
-| Default oranı (train) | TODO (≈ %21.8) |
-| Grup sayısı | TODO |
+| Train satır sayısı | 26064 |
+| Default oranı (train) |  0.2182) |
+| Grup sayısı | 5 |
 
 - **Locked split:** DAY 02'deki train/test ayrımı korunmuştur; yalnızca train kullanılmıştır, test seti değerlendirilmemiştir.
 - **CV:** `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)`. Duplicate grupları fold'lar arasında bölünmez. Fold listesi bir kez üretilip tüm modellere (LR, DT baseline, DT optimized, GridSearch) **aynen** verilmiştir.
@@ -57,22 +57,20 @@ Decision Tree baseline, 5 fold validation sonuçları. Kaynak: `dt_baseline_cv_s
 
 | Metrik | Validation (mean ± std) | Not |
 |---|---|---|
-| ROC-AUC | TODO | |
-| PR-AUC | TODO | Rastgele referans ≈ prevalans |
-| Brier Score | TODO | Düşük = iyi; sabit prevalans referansı = TODO[p(1-p)] |
-| Precision @0.5 | TODO | Eşik bağımlı |
-| Recall @0.5 | TODO | Eşik bağımlı |
-| F1 @0.5 | TODO | Eşik bağımlı |
+| ROC-AUC | 0.7812 ± 0.0187| |
+| PR-AUC | 0.4573 ± 0.1512 | Rastgele referans ≈ prevalans |
+| Brier Score | 0.1751 ± 0.0493 | Düşük = iyi |
+| F1 @0.5 | 0.6114 ± 0.1231 | Eşik bağımlı |
 
 **Doğrulama kontrolleri**
 
 | Kontrol | Sonuç |
 |---|---|
-| Model hatasız fit oluyor mu? | TODO |
-| Pipeline adımları korunuyor mu (`preprocessor` → `model`)? | TODO |
-| Train/validation satır ve grup kesişimi | TODO (beklenen: yok) |
-| `predict_proba()` geçerli mi (şekil, [0,1], satır toplamı 1, sonlu)? | TODO |
-| Tüm train üzerinde derinlik / yaprak sayısı | TODO / TODO |
+| Model hatasız fit oluyor mu? | Fit OK |
+| Pipeline adımları korunuyor mu (`preprocessor` → `model`)? | OK |
+| Train/validation satır ve grup kesişimi | OK |
+| `predict_proba()` geçerli mi (şekil, [0,1], satır toplamı 1, sonlu)? | OK |
+| Tüm train üzerinde derinlik / yaprak sayısı | 37  / 2195 |
 
 ## 5. Overfitting Analysis
 
@@ -80,16 +78,14 @@ Fold-train ve fold-validation skorları karşılaştırılmıştır. `kötüleş
 
 | Metrik | Train (mean) | Validation (mean) | Kötüleşme ± std |
 |---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO |
+| ROC-AUC |1.0 | 0.7812	 | 0.2188 |
+| PR-AUC | 1.0 | 0.4573	 | 0.5427 |
+| Brier Score | 0.0 | 0.1751	 | 0.1751 |
+| F1 @0.5 | 1.0 | 0.6114	 | 0.3886 |
 
-**Ağaç yapısı** (`dt_baseline_tree_structure.csv`): derinlik TODO, yaprak sayısı TODO, validation'da farklı olasılık değeri sayısı TODO, olasılığı tam 0 veya 1 olan oran (train / validation) TODO / TODO.
+**Ağaç yapısı** (`dt_baseline_tree_structure.csv`): derinlik 37, yaprak sayısı 1891 , validation'da farklı olasılık değeri sayısı 26.
 
-**Değerlendirme (sonuçlara göre doldur):**
+
 - Train skorları validation'a göre belirgin yüksekse ağaç train'i ezberliyordur (overfitting). Boyut: TODO.
 - Tam büyütülmüş ağaçta train olasılıkları (çoğu zaman tamamı) 0 veya 1'dir; train Brier ve ROC-AUC bu nedenle iyimser olur ve model kalitesi olarak okunmamalıdır.
 - Fold'lar arası std büyükse önce fold'lardaki grup yapısı ve default oranı farklarına bak.
@@ -102,24 +98,10 @@ OOF olasılıkları üzerinde, eşik 0.5 (optimal eşik değildir). Kaynak: `dt_
 
 | | DT: Tahmin 0 | DT: Tahmin 1 | LR: Tahmin 0 | LR: Tahmin 1 |
 |---|---|---|---|---|
-| **Gerçek 0** | TN = TODO | FP = TODO | TN = TODO | FP = TODO |
-| **Gerçek 1** | FN = TODO | TP = TODO | FN = TODO | TP = TODO |
+| **Gerçek 0** | TN = 17400 | FP = 2978 | TN = 1591 | FP = 4095 |
+| **Gerçek 1** | FN = 19557 | TP = 821 | FN = 2912 | TP = 2774 |
 
-**Sorular**
 
-- **Kaç False Negative var?** DT: TODO (FNR TODO) | LR: TODO (FNR TODO) — toplam default sayısı: TODO.
-- **Kaç False Positive var?** DT: TODO (FPR TODO) | LR: TODO (FPR TODO) — toplam default olmayan: TODO.
-- **Model hangi riskli müşterileri kaçırıyor?** (`dt_missed_vs_caught_numeric.csv`, `dt_missed_vs_caught_categorical.csv`, `dt_vs_lr_segment_errors.csv`)
-  - Kaçırılan (FN) ile yakalanan (TP) default'lar arasında en belirgin sayısal farklar: TODO[|SMD|'ye göre ilk birkaç özellik, medyanlarla birlikte].
-  - Kategori bazında kaçırma oranı (FNR) en yüksek olanlar: TODO[loan_intent / home_ownership].
-  - Segment profilleri (yaş, gelir çeyreği, kredi miktarı çeyreği, kredi amacı): TODO. `dusuk_n` işaretli segmentlerdeki farklar bulgu olarak sunulmamıştır.
-  - Bu gözlemler **hipotezdir**, nedensel açıklama değildir.
-- **LR ile hata türleri arasındaki fark:** TODO[ör. hangi model daha çok FN, hangisi daha çok FP üretiyor]. Hata kesişimi (`dt_vs_lr_error_overlap.csv`): FN için yalnızca LR / yalnızca DT / ikisi de = TODO / TODO / TODO (Jaccard TODO); FP için TODO / TODO / TODO (Jaccard TODO).
-
-**Eğriler**
-- ROC (pooled OOF): AUC — DT TODO, LR TODO. Tam büyütülmüş ağaçta ROC eğrisi çok az noktadan oluşur, çünkü olasılık değeri çeşitliliği düşüktür.
-- Precision-Recall (pooled OOF): AP — DT TODO, LR TODO; prevalans referansı TODO.
-- Olasılık dağılımı: DT OOF olasılıklarının tam 0 veya 1 olan oranı TODO; farklı olasılık değeri sayısı DT TODO, LR TODO.
 
 ## 7. Threshold Analysis
 
@@ -131,16 +113,22 @@ OOF olasılıkları üzerinde, 0.20 – 0.30 – 0.40 – 0.50. **Eşikler deney
 
 | Eşik | Precision | Recall | F1 | FP | FN | Yüksek riskli oranı |
 |---|---|---|---|---|---|---|
-| 0.20 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 0.30 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 0.40 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 0.50 | TODO | TODO | TODO | TODO | TODO | TODO |
+| 0.20 | 0.579 | 0.7202 | 0.6419 |2978 | 1591	 |0.2714	 |
+| 0.30 | 0.579 | 0.7202	 | 0.6419	 | 2978	 | 1591 | 0.2714	 |
+| 0.40 | 0.579 |0.7202	 |0.6419	 | 2978	 | 1591 | 0.2714	 |
+| 0.50 | 0.579 | 0.7202	 | 0.6419	 | 2978	 | 1591 |0.2714	 |
 
-**Decision Tree (optimized)** ve **Logistic Regression** için aynı tablolar: TODO[aynı sütunlarla ekle].
+**Decision Tree (optimized)** ve **Logistic Regression** için aynı tablolar.
+| # | Eşik| Precision | Recall | F1 | FP | FN |  Yüksek riskli oranı | Ek FP / Ek TP |
 
-**Yorum (sonuçlara göre doldur):**
-- Baseline ağaçta olasılıklar çoğunlukla 0/1 ise 0.20–0.50 arası eşikler **aynı sonucu** verir; bu eşiklerin eşdeğer olduğu değil, ağacın olasılık tahmininin kaba olduğu anlamına gelir. Gözlem: TODO.
-- Eşik düştükçe FN'deki azalma ve FP'deki artış: TODO. Ek yakalanan default başına ek yanlış alarm: TODO.
+| 0 | 0.2 | 0.5308 | 0.7353 | 0.6165 | 3696 | 1505  | 0.3022 | 0.0 |
+| 1 | 0.3 | 0.6390 | 0.6571 | 0.6479 | 1950 | 0.3429 | 0.2243 | 0.0 |
+| 2 | 0.4 | 0.7134 | 0.5718 | 0.6348 | 1306 | 2435  | 0.1748 | 0.0 |
+| 3 | 0.5 | 0.7716 | 0.4879 | 0.5978 | 821 | 2912  | 0.1379 | 0.0 |
+
+
+- Baseline ağaçta olasılıklar çoğunlukla 0/1 ise 0.20–0.50 arası eşikler **aynı sonucu** verir; bu eşiklerin eşdeğer olduğu değil, ağacın olasılık tahmininin kaba olduğu anlamına gelir. 
+- Eşik düştükçe FN'deki azalma ve FP'deki artış: 0.0308. Ek yakalanan default başına ek yanlış alarm: 0.0148.
 - Gerçek FN/FP maliyet oranı bankadan gelene kadar eşik seçimi açık kalmıştır.
 
 ## 8. Hyperparameter Optimization
@@ -166,14 +154,11 @@ param_grid = {
 
 | Metrik | Baseline validation | Optimized validation | Baseline kötüleşme | Optimized kötüleşme |
 |---|---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO | TODO |
+| ROC-AUC | 0.7812 ± 0.0187O | 0.8676 ± 0.0097 | 0.2188	 | 0.0683 |
+| PR-AUC | 0.4573 ± 0.1512	 | 0.7611 ± 0.0667	 | 0.5427	 | 0.1221 |
+| Brier Score | 0.1751 ± 0.0493 | 0.0752 ± 0.0331	 | 0.1751	 | 0.0216 |
+| F1 @0.5 | 0.6114 ± 0.1231 | 0.7470 ± 0.0442	 | 0.3886	 | 0.0816 |
 
-**Seçim yanlılığı uyarısı:** Parametreler aynı fold'larda seçildiği için optimized validation skorları iyimserdir. Nested CV (`RUN_NESTED=True`) çalıştırıldı mı: TODO. Çalıştırıldıysa nested sonuçlar: TODO; dış fold'lara göre seçilen parametrelerin kararlılığı: TODO.
 
 ## 9. Feature Importance
 
@@ -181,14 +166,33 @@ Decision Tree `feature_importances_` (impurity azalması, toplamı 1); fold'lard
 
 **En önemli 10 özellik (optimized; baseline ayrıca karşılaştırıldı)**
 
-| Sıra | Özellik | Önem (ort. ± std) | Baseline sırası |
-|---|---|---|---|
-| 1 | TODO | TODO | TODO |
-| 2 | TODO | TODO | TODO |
-| … | … | … | … |
-| 10 | TODO | TODO | TODO |
+| Rank | Feature | Mean | Std | Sign Consistent |
+| :-: | :--- | :-: | :-: | :-: |
+| **1** | `num__loan_percent_income` | **0.2300** | 0.0186 | True |
+| **2** | `num__loan_int_rate` | **0.1628** | 0.0126 | True |
+| **3** | `cat__person_home_ownership_RENT` | **0.1329** | 0.0049 | True |
+| 4 | `num__person_income` | 0.1327 | 0.0228 | True |
+| 5 | `num__person_emp_length` | 0.0597 | 0.0052 | True |
+| 6 | `num__person_age` | 0.0409 | 0.0063 | True |
+| 7 | `num__loan_amnt` | 0.0392 | 0.0039 | True |
+| 8 | `cat__loan_intent_MEDICAL` | 0.0339 | 0.0018 | True |
+| 9 | `cat__loan_intent_DEBTCONSOLIDATION` | 0.0284 | 0.0032 | True |
+| 10 | `cat__loan_grade_D` | 0.0266 | 0.0023 | True |
 
-**Logistic Regression katsayılarıyla karşılaştırma** (`dt_vs_lr_importance_comparison.csv`): TODO[iki modelin ortak vurguladığı özellikler; yalnızca birinde öne çıkanlar; LR'de işaret tutarlılığı].
+### En Önemli 10 Özellik - DT Optimized
+
+| Rank | Feature | Mean | Std | Sign Consistent |
+| :-: | :--- | :-: | :-: | :-: |
+| **1** | `num__loan_percent_income` | **0.2904** | 0.0250 | True |
+| **2** | `cat__person_home_ownership_RENT` | **0.1862** | 0.0114 | True |
+| **3** | `num__loan_int_rate` | **0.1685** | 0.0163 | True |
+| 4 | `num__person_income` | 0.1062 | 0.0384 | True |
+| 5 | `cat__loan_intent_MEDICAL` | 0.0422 | 0.0028 | True |
+| 6 | `cat__loan_grade_D` | 0.0364 | 0.0040 | True |
+| 7 | `num__person_emp_length` | 0.0363 | 0.0059 | True |
+| 8 | `cat__loan_intent_DEBTCONSOLIDATION` | 0.0350 | 0.0052 | True |
+| 9 | `cat__loan_grade_C` | 0.0317 | 0.0142 | True |
+| 10 | `num__person_age` | 0.0137 | 0.0057 | True |
 
 **Yorum sınırları**
 - Feature importance **nedensellik göstermez**; bir özelliğin önemli olması, onun default'a neden olduğu anlamına gelmez.
@@ -200,17 +204,14 @@ Decision Tree `feature_importances_` (impurity azalması, toplamı 1); fold'lard
 Aynı fold'lar, aynı metrikler, 5 fold `mean ± std`. Değerler notebook'un hesapladığı gerçek sonuçlardır. Kaynak: `lr_vs_dt_final_comparison.csv`.
 
 | Metrik | Logistic Regression | Decision Tree (baseline) | Decision Tree (optimized) | DT optimized, nested CV |
-|---|---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO | TODO |
+| `roc_auc` | 0.8308 ± 0.0179 | 0.7812 ± 0.0187 | **0.8676 ± 0.0097** |
+| `pr_auc` | 0.6353 ± 0.1478 | 0.4573 ± 0.1512 | **0.7611 ± 0.0667** |
+| `brier` *(düşük daha iyi)* | 0.1095 ± 0.0422 | 0.1751 ± 0.0493 | **0.0752 ± 0.0331** |
+| `f1_0.5` | 0.5144 ± 0.2202 | 0.6114 ± 0.1231 | **0.7470 ± 0.0442** |
 
 - **Fold bazında eşleştirilmiş fark (DT − LR, mean ± std):** TODO. Fark fold std'sine göre küçükse "ölçülebilir fark yok" yaz; beş fold ve bağımsız olmayan örneklerle resmi anlamlılık iddiası yapılmaz.
 - **Hata türleri:** Bölüm 6'ya bakınız.
-- **Genel değerlendirme:** TODO[performans, kalibrasyon/olasılık kalitesi, yorumlanabilirlik ve overfitting birlikte].
+
 
 ## 11. Limitations
 
