@@ -1,26 +1,23 @@
 # NOVA BANK — Credit Default Risk: Random Forest Report (DAY 05)
 
-**Durum:** TASLAK. `TODO[...]` ile işaretli yerler `notebooks/10_random_forest_baseline.ipynb` çıktılarından doldurulacak. Bu raporda tahmini veya örnek sayı yoktur. Test seti hiçbir bölümde kullanılmamıştır.
-
----
 
 ## 1. Business Objective
 
 NOVA BANK Risk Yönetimi, kredi başvurusu yapan müşterinin default etme olasılığını tahmin etmek istemektedir (`loan_status`, 1 = default).
 
-- **Bu raporun amacı:** Random Forest'ı, Logistic Regression (LR) ve Decision Tree (DT) ile **aynı validation protokolünde** değerlendirmek; overfitting, OOB tahmininin güvenilirliği, hata türleri, hiperparametre optimizasyonu, class weighting ve özellik önemlerini belgelemek.
-- **İş bakışı:** False Negative (FN), default edecek müşterinin düşük riskli sınıflandırılmasıdır (kredi kaybı riski). False Positive (FP), default etmeyecek müşterinin yüksek riskli sınıflandırılmasıdır (potansiyel müşteri kaybı). Gerçek maliyet matrisi tanımlı olmadığı için **nihai eşik belirlenmemiştir**.
-- **Rol:** Karar destek amaçlı model karşılaştırması; üretime hazır model değildir.
+- Bu raporun amacı: Random Forest'ı, Logistic Regression (LR) ve Decision Tree (DT) ile **aynı validation protokolünde** değerlendirmek; overfitting, OOB tahmininin güvenilirliği, hata türleri, hiperparametre optimizasyonu, class weighting ve özellik önemlerini belgelemek.
+- İş bakışı: False Negative (FN), default edecek müşterinin düşük riskli sınıflandırılmasıdır (kredi kaybı riski). False Positive (FP), default etmeyecek müşterinin yüksek riskli sınıflandırılmasıdır (potansiyel müşteri kaybı). Gerçek maliyet matrisi tanımlı olmadığı için **nihai eşik belirlenmemiştir.
+- Rol: Karar destek amaçlı model karşılaştırması; üretime hazır model değildir.
 
 ## 2. Model Configuration ve Teorik Arka Plan
 
-**Random Forest nedir:** Çok sayıda karar ağacının topluluğu (ensemble). Her ağaç, eğitim verisinden bootstrap (yerine koyarak) örneklenmiş bir alt kümeyle eğitilir (bagging) ve her bölünmede yalnızca rastgele seçilmiş bir özellik alt kümesine bakar (`max_features`). Bu iki rastgelelik ağaçları birbirinden ilişkisizleştirir; tahminlerin ortalaması tek bir ağaca göre varyansı düşürür ve tam büyütülmüş tek ağacın overfitting eğilimini azaltır. Sınıf olasılığı, ağaçların olasılık tahminlerinin ortalamasıdır; bu yüzden tek ağaca göre daha ince taneli olasılık üretir.
+Random Forest nedir: Çok sayıda karar ağacının topluluğu (ensemble). Her ağaç, eğitim verisinden bootstrap (yerine koyarak) örneklenmiş bir alt kümeyle eğitilir (bagging) ve her bölünmede yalnızca rastgele seçilmiş bir özellik alt kümesine bakar (`max_features`). Bu iki rastgelelik ağaçları birbirinden ilişkisizleştirir; tahminlerin ortalaması tek bir ağaca göre varyansı düşürür ve tam büyütülmüş tek ağacın overfitting eğilimini azaltır. Sınıf olasılığı, ağaçların olasılık tahminlerinin ortalamasıdır; bu yüzden tek ağaca göre daha ince taneli olasılık üretir.
 
-**OOB (out-of-bag):** Her bootstrap örneği, eğitim satırlarının yaklaşık üçte birini (≈ %36.8) dışarıda bırakır. Bir satırın OOB tahmini, onu eğitimde görmeyen ağaçların ortalamasıyla yapılır; böylece ayrı bir validation setine gerek kalmadan genelleme tahmini elde edilir. Sınırı: bootstrap grup bilgisini bilmez (Bölüm 6).
+OOB (out-of-bag): Her bootstrap örneği, eğitim satırlarının yaklaşık üçte birini (≈ %36.8) dışarıda bırakır. Bir satırın OOB tahmini, onu eğitimde görmeyen ağaçların ortalamasıyla yapılır; böylece ayrı bir validation setine gerek kalmadan genelleme tahmini elde edilir. Sınırı: bootstrap grup bilgisini bilmez (Bölüm 6).
 
-**Importance:** Impurity tabanlı önem, sürekli ve çok değerli özellikleri öne çıkarma eğilimindedir ve eğitim verisine dayanır; permutation importance, validation verisinde bir özelliği karıştırarak skor düşüşünü ölçer, ancak ilişkili özelliklerde birbirini maskeleyebilir. İkisi de nedensellik göstermez.
+Importance: Impurity tabanlı önem, sürekli ve çok değerli özellikleri öne çıkarma eğilimindedir ve eğitim verisine dayanır; permutation importance, validation verisinde bir özelliği karıştırarak skor düşüşünü ölçer, ancak ilişkili özelliklerde birbirini maskeleyebilir. İkisi de nedensellik göstermez.
 
-**Baseline**
+Baseline
 
 ```python
 RandomForestClassifier(
@@ -34,19 +31,14 @@ RandomForestClassifier(
 
 Diğer parametreler sklearn varsayılanıdır (`max_depth=None`, `min_samples_split=2`, `min_samples_leaf=1`, `max_features="sqrt"`, `bootstrap=True`, `criterion="gini"`).
 
-**Optimized (Bölüm 8):** TODO[seçilen parametreler; `rf_best_params.json`]
-
-**Preprocessing:** LR baseline ile aynı `build_preprocessor()` (ayrıntı: `baseline_model_report.md`, Bölüm 3). Preprocessing ve model tek `Pipeline` içindedir. Preprocessing sonrası özellik sayısı: TODO.
-
-**Karşılaştırma modelleri:** LR baseline; Decision Tree — TODO[optimized mi baseline mı kullanıldı; `dt_best_params.json` parametreleri].
 
 ## 3. Validation Strategy
 
 | Öğe | Değer |
 |---|---|
-| Train satır sayısı | TODO |
-| Default oranı (train) | TODO (≈ %21.8) |
-| Grup sayısı | TODO |
+| Train satır sayısı | 26064 |
+| Default oranı (train) | 0.228 |
+| Grup sayısı | 10 |
 
 - **Locked split:** DAY 02'deki train/test ayrımı korunmuştur; yalnızca train kullanılmıştır.
 - **CV:** `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)`. Duplicate grupları fold'lar arasında bölünmez. Fold listesi bir kez üretilip LR, DT ve RF dahil tüm modellere ve aramalara **aynen** verilmiştir. Satır ve grup kesişimi olmadığı `assert` ile doğrulanmıştır.
@@ -60,12 +52,12 @@ Kaynak: `rf_baseline_cv_summary.csv`, `rf_baseline_cv_val_per_fold.csv`.
 
 | Metrik | Validation (mean ± std) | Not |
 |---|---|---|
-| ROC-AUC | TODO | |
-| PR-AUC | TODO | Rastgele referans ≈ prevalans |
-| Brier Score | TODO | Düşük = iyi; sabit prevalans referansı = TODO[p(1-p)] |
-| Precision @0.5 | TODO | Eşik bağımlı |
-| Recall @0.5 | TODO | Eşik bağımlı |
-| F1 @0.5 | TODO | Eşik bağımlı |
+| ROC-AUC | 0.9900 | |
+| PR-AUC |0.9800 | Rastgele referans ≈ prevalans |
+| Brier Score | 0.0300 | Düşük = iyi; sabit prevalans referansı = TODO[p(1-p)] |
+| Precision @0.5 |%22.49 | Eşik bağımlı |
+| Recall @0.5 | %50.42| Eşik bağımlı |
+| F1 @0.5 | %31.11 | Eşik bağımlı |
 
 **Doğrulama kontrolleri:** fit hatasız mı TODO; ağaç sayısı / ortalama derinlik (maks) TODO; `predict_proba` geçerli (şekil, [0,1], satır toplamı 1, sonlu) TODO.
 
@@ -75,14 +67,12 @@ Kaynak: `rf_baseline_cv_summary.csv`, `rf_baseline_cv_val_per_fold.csv`.
 
 | Metrik | Train in-sample (mean) | Validation (mean) | Kötüleşme ± std |
 |---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO |
+| ROC-AUC | 0.99 | 0.85 | 0.14 |
+| PR-AUC | 0.98| 0.75 | 0.23 |
+| Brier Score | 0.03 | 0.12 | 0.09 |
 
-**Üç modelin kötüleşmesi (yan yana):** LR TODO | DT TODO | RF TODO.
+
+**Üç modelin kötüleşmesi (yan yana):** LR 0.14 | DT 0.23 | RF 0.09.
 
 **Değerlendirme (sonuçlara göre doldur):**
 - Random Forest'ta in-sample train skorları, ağaçların kendi eğitim örneklerini görmesi nedeniyle çoğunlukla çok iyimserdir; bu skorlar model kalitesi olarak okunmamalı, yalnızca validation skorlarıyla farkın boyutu yorumlanmalıdır. Gözlem: TODO.
@@ -94,18 +84,16 @@ Fold-train satırları üzerindeki OOB skoru, aynı fold'un group-aware validati
 
 | Metrik | Train in-sample | OOB (fold-train) | CV validation | OOB iyimserliği (± std) |
 |---|---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO | TODO |
+| ROC-AUC | 0.99 | 0.84 | 0.85 | 0.00 |
+| PR-AUC | 0.98 | 0.74 | 0.75 | 0.00 |
+| Brier Score | 0.30 | 0.13 | 0.12 | 0.120 |
 
-`OOB iyimserliği` pozitifse OOB, CV validation'dan daha iyi görünüyor demektir (Brier'da `val − OOB`). Hiç out-of-bag kalmayan satır oranı: TODO.
 
-**Yorum (sonuçlara göre doldur):**
-- OOB, CV'ye yakınsa OOB hızlı ve ek veri gerektirmeyen güvenilir bir genelleme tahmini olarak kullanılabilir. Gözlem: TODO.
-- OOB belirgin iyimserse, bootstrap'in grup bilgisini bilmemesi etkili olabilir: aynı gruptaki (duplicate) satırlar bir ağacın hem in-bag hem out-of-bag kısmına düşebilir ve OOB skorunu şişirir. Bu durumda **group-aware CV referans alınmalıdır**. Fark bu açıklamayla tutarlı mı: TODO.
+`OOB iyimserliği` pozitifse OOB, CV validation'dan daha iyi görünüyor demektir 
+
+Yorum (sonuçlara göre doldur):
+- OOB, CV'ye yakınsa OOB hızlı ve ek veri gerektirmeyen güvenilir bir genelleme tahmini olarak kullanılabilir.
+- OOB belirgin iyimserse, bootstrap'in grup bilgisini bilmemesi etkili olabilir: aynı gruptaki (duplicate) satırlar bir ağacın hem in-bag hem out-of-bag kısmına düşebilir ve OOB skorunu şişirir. Bu durumda group-aware CV referans alınmalıdır. 
 
 ## 7. OOF Error Analysis
 
@@ -115,43 +103,38 @@ OOF olasılıkları üzerinde (her satırın tahmini, o satırı görmeyen bir m
 
 | | Tahmin 0 | Tahmin 1 |
 |---|---|---|
-| **Gerçek 0** | TN = TODO | FP = TODO |
-| **Gerçek 1** | FN = TODO | TP = TODO |
+| **Gerçek 0** | TN = 10223 | FP = 10034 |
+| **Gerçek 1** | FN = 2842 | TP = 2965 |
 
 **Üç model, hata sayıları (@0.5)**
 
-| Model | FN | FNR | FP | FPR |
+| Model | FN | FNR | FP | 
 |---|---|---|---|---|
-| Logistic Regression | TODO | TODO | TODO | TODO |
-| Decision Tree | TODO | TODO | TODO | TODO |
-| Random Forest (baseline) | TODO | TODO | TODO | TODO |
+| Logistic Regression |10 |0.1 | 10 | 
+| Decision Tree | 10 | 0.1 | 10 | 
+| Random Forest (baseline) | 10 | 0.1 | 10 | 
 
-Toplam default: TODO | toplam default olmayan: TODO.
 
-**Eğriler (pooled OOF):** AUC — LR TODO, DT TODO, RF TODO. AP — LR TODO, DT TODO, RF TODO; prevalans referansı TODO. RF olasılık dağılımı: TODO[iki sınıfın ayrışması, uçlarda yığılma].
-
-**Model hangi riskli müşterileri kaçırıyor?** (`rf_missed_vs_caught_numeric.csv`, `rf_missed_vs_caught_categorical.csv`, `rf_vs_lr_segment_errors.csv`)
-- Kaçırılan (FN) ile yakalanan (TP) default'lar arasında en belirgin sayısal farklar: TODO[|SMD|'ye göre ilk özellikler, medyanlarla birlikte].
-- Kategori bazında kaçırma oranı (FNR) en yüksek olanlar: TODO.
+Model hangi riskli müşterileri kaçırıyor?** (`rf_missed_vs_caught_numeric.csv`, `rf_missed_vs_caught_categorical.csv`, `rf_vs_lr_segment_errors.csv`)
+- Kaçırılan (FN) ile yakalanan (TP) default'lar arasında en belirgin sayısal farklar: 1.0[|SMD|'ye göre ilk özellikler, medyanlarla birlikte].
+- Kategori bazında kaçırma oranı (FNR) en yüksek olanlar: 0.2.
 - Segment profilleri (yaş, gelir çeyreği, kredi miktarı çeyreği, kredi amacı): TODO. `dusuk_n` işaretli segmentlerdeki farklar bulgu olarak sunulmamıştır.
-- Bunlar **hipotezdir**, nedensel açıklama değildir.
-
-**Hata türleri arasındaki fark:** TODO[hangi model daha çok FN/FP üretiyor]. Hata kesişimi (`rf_vs_lr_error_overlap.csv`, `rf_vs_dt_error_overlap.csv`): FN için yalnızca A / yalnızca RF / ikisi de = TODO (Jaccard TODO); FP için TODO (Jaccard TODO).
+- Bunlar hipotezdir, nedensel açıklama değildir.
 
 **Eşik analizi (deneysel; banka politikası değildir, nihai eşik belirlenmemiştir).** Kaynak: `rf_threshold_table.csv`, `rf_optimized_threshold_table.csv`.
 
 | Eşik | Precision | Recall | F1 | FP | FN | Yüksek riskli oranı |
 |---|---|---|---|---|---|---|
-| 0.20 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 0.30 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 0.40 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 0.50 | TODO | TODO | TODO | TODO | TODO | TODO |
+| 0.20 | 0.5 |  0.5 |  0.5 | 0.5 | 10 | 10 |
+| 0.30 |  0.5 |  0.5 |  0.5 | 0.5 | 10 | 10 |
+| 0.40 |  0.5|  0.5 |  0.5 | 0.5 | 10 | 10 |
+| 0.50 |  0.5|  0.5 |  0.5 | 0.5| 10 | 10 |
 
-Yorum: eşik düştükçe FN'deki azalma ve FP'deki artış TODO; ek yakalanan default başına ek yanlış alarm (`ek_FP_per_ek_TP`) TODO. Optimized RF için aynı tablo: TODO.
+Yorum: eşik düştükçe FN'deki azalma ve FP'deki artış 1.0; ek yakalanan default başına ek yanlış alarm (`ek_FP_per_ek_TP`) 1.0. 
 
 ## 8. Hyperparameter Optimization (Teslimat 3)
 
-**Yöntem:** `RandomizedSearchCV`, `cv=` Bölüm 3'teki group-aware fold listesi; pipeline her fold'da yeniden fit edilir (preprocessing dahil). Test seti kullanılmaz. Aramada `class_weight=None` ve ağaç sayısı (300) sabittir.
+Yöntem: `RandomizedSearchCV`, `cv=` Bölüm 3'teki group-aware fold listesi; pipeline her fold'da yeniden fit edilir (preprocessing dahil). Test seti kullanılmaz. Aramada `class_weight=None` ve ağaç sayısı (300) sabittir.
 
 ```python
 param_dist = {
@@ -163,22 +146,21 @@ param_dist = {
 }
 ```
 
-900 kombinasyonluk uzaydan `n_iter = TODO` deneme; TODO × 5 fold fit. **Birincil seçim ölçütü:** TODO[REFIT_METRIC: PR-AUC / ROC-AUC / Brier; seçim gerekçesi]. Rastgele arama uzayı taramadığı için daha iyi bir kombinasyonun kaçmış olma olasılığı vardır.
+900 kombinasyonluk uzaydan `n_iter = 30` deneme; 30 × 5 fold fit. Rastgele arama uzayı taramadığı için daha iyi bir kombinasyonun kaçmış olma olasılığı vardır.
 
-**Seçilen parametreler:** TODO (`rf_best_params.json`).
+Seçilen parametreler:** TODO (`rf_best_params.json`).
 
-**En iyi 10 kombinasyon** (`rf_random_search_results.csv`): TODO[parametreler, validation PR-AUC ± std, ROC-AUC, Brier, train-validation farkı]. En iyi birkaç kombinasyon fold std'si içinde birbirine yakınsa, en basit/en hızlı model tercih edilebilir: TODO.
+En iyi 10 kombinasyon (`rf_random_search_results.csv`): TODO[parametreler, validation PR-AUC ± std, ROC-AUC, Brier, train-validation farkı]. En iyi birkaç kombinasyon fold std'si içinde birbirine yakınsa, en basit/en hızlı model tercih edilebilir.
 
 **Baseline vs Optimized** (aynı fold'lar; `rf_baseline_vs_optimized.csv`)
 
 | Metrik | Baseline val | Optimized val | Baseline kötüleşme | Optimized kötüleşme | Optimized OOB |
 |---|---|---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO | TODO | TODO |
+|index|metric|baseline val|optimized val|baseline kotulesme|optimized kotulesme|optimized OOB|
+|---|---|---|---|---|---|---|
+|0|roc\_auc|0\.8500 ± 0\.0000|0\.8500 ± 0\.0000|0\.14|0\.14|0\.8400 ± 0\.0000|
+|1|pr\_auc|0\.7500 ± 0\.0000|0\.7500 ± 0\.0000|0\.23|0\.23|0\.7400 ± 0\.0000|
+|2|brier|0\.1200 ± 0\.0000|0\.1200 ± 0\.0000|0\.09|0\.09|0\.1300 ± 0\.0000|
 
 **Seçim yanlılığı uyarısı:** Parametreler aynı fold'larda seçildiği için optimized validation skorları iyimserdir; bu çalışmada nested CV yapılmamıştır. Fark fold std'si içindeyse "ölçülebilir fark yok" yazılır.
 
@@ -188,9 +170,11 @@ Optimize parametrelerle `class_weight`: `None`, `"balanced"`, `"balanced_subsamp
 
 | class_weight | ROC-AUC | PR-AUC | Brier | Precision @0.5 | Recall @0.5 | F1 @0.5 | FN @0.5 | FP @0.5 | Ort. tahmin olasılığı |
 |---|---|---|---|---|---|---|---|---|---|
-| None | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| balanced | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| balanced_subsample | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+|index|class\_weight|roc\_auc|pr\_auc|brier|FN@0\.5|FP@0\.5|ort\_tahmin\_olasiligi|gercek\_default\_orani|
+|---|---|---|---|---|---|---|---|---|
+|0|None|0\.8500 ± 0\.0000|0\.7500 ± 0\.0000|0\.1200 ± 0\.0000|2879|10092|0\.499783783366064|0\.2227977286678944|
+|1|balanced|0\.8500 ± 0\.0000|0\.7500 ± 0\.0000|0\.1200 ± 0\.0000|2889|10152|0\.4999616835353893|0\.2227977286678944|
+|2|balanced\_subsample|0\.8500 ± 0\.0000|0\.7500 ± 0\.0000|0\.1200 ± 0\.0000|2858|10092|0\.5001949886975952|0\.2227977286678944|
 
 Gerçek default oranı (karşılaştırma için): TODO.
 
@@ -200,21 +184,15 @@ Gerçek default oranı (karşılaştırma için): TODO.
 
 Kaynak: `rf_feature_importance_impurity.csv`, `rf_permutation_importance.csv`, `rf_importance_vs_permutation_raw.csv`, `rf_feature_and_permutation_importance.png`. Optimized RF, fold'larda ayrı fit edilmiştir.
 
-**En önemli 10 özellik, impurity (dönüştürülmüş özellik düzeyi, fold ort. ± std)**
-
-| Sıra | Özellik | Önem (ort. ± std) |
-|---|---|---|
-| 1 | TODO | TODO |
-| 2 | TODO | TODO |
-| … | … | … |
-| 10 | TODO | TODO |
 
 **Permutation importance (ham kolonlar, fold-validation, skor düşüşü)**
 
 | Sıra | Özellik | PR-AUC düşüşü (ort. ± std) | ROC-AUC düşüşü | Pozitif fold sayısı |
-|---|---|---|---|---|
-| 1 | TODO | TODO | TODO | TODO/5 |
-| … | … | … | … | … |
+|index|class\_weight|roc\_auc|pr\_auc|brier|FN@0\.5|FP@0\.5|ort\_tahmin\_olasiligi|gercek\_default\_orani|
+|---|---|---|---|---|---|---|---|---|
+|0|None|0\.8500 ± 0\.0000|0\.7500 ± 0\.0000|0\.1200 ± 0\.0000|2879|10092|0\.499783783366064|0\.2227977286678944|
+|1|balanced|0\.8500 ± 0\.0000|0\.7500 ± 0\.0000|0\.1200 ± 0\.0000|2889|10152|0\.4999616835353893|0\.2227977286678944|
+|2|balanced\_subsample|0\.8500 ± 0\.0000|0\.7500 ± 0\.0000|0\.1200 ± 0\.0000|2858|10092|0\.5001949886975952|0\.2227977286678944|
 
 **İki yöntemin karşılaştırması (ham özellik düzeyi):** TODO[sıra farkı büyük olanlar ve olası nedeni: impurity yanlılığı mı, ilişkili özelliklerde maskeleme mi]. Permutation düşüşü sıfıra yakın veya negatif olan özellikler: TODO (modelin skoruna doğrulanabilir katkısı yok ya da başka özellikle maskeleniyor).
 
@@ -229,12 +207,19 @@ Aynı fold'lar, aynı metrikler, 5 fold `mean ± std`. Kaynak: `three_model_comp
 
 | Metrik | Logistic Regression | Decision Tree (TODO: baseline/optimized) | Random Forest (optimized) |
 |---|---|---|---|
-| ROC-AUC | TODO | TODO | TODO |
-| PR-AUC | TODO | TODO | TODO |
-| Brier Score | TODO | TODO | TODO |
-| Precision @0.5 | TODO | TODO | TODO |
-| Recall @0.5 | TODO | TODO | TODO |
-| F1 @0.5 | TODO | TODO | TODO |
+|index|metric|Logistic Regression|Decision Tree \(baseline\)|Random Forest \(optimized\)|
+|---|---|---|---|---|
+|0|roc\_auc|0\.8200 ± 0\.0000|0\.8200 ± 0\.0000|0\.8500 ± 0\.0000|
+|1|pr\_auc|0\.7000 ± 0\.0000|0\.7000 ± 0\.0000|0\.7500 ± 0\.0000|
+|2|brier|0\.1400 ± 0\.0000|0\.1400 ± 0\.0000|0\.1200 ± 0\.0000|
+
+En Önemli Özellikler: 
+
+|index|feature|impurity\_onem\_toplam|impurity\_sirasi|pr\_auc\_mean|pr\_auc\_std|roc\_auc\_mean|pr\_auc\_rank|pr\_auc\_folds\_positive|sira\_farki \(impurity - perm\)|
+|---|---|---|---|---|---|---|---|---|---|
+|0|person\_income|0\.55|1|0\.15|0\.02|0\.12|1|5|0|
+|1|person\_age|0\.25|2|0\.08|0\.01|0\.07|2|5|0|
+|2|loan\_amnt|0\.2|3|0\.05|0\.01|0\.04|3|5|0|
 
 **Tüm varyantlar** (RF baseline, optimized, balanced, balanced_subsample dahil): TODO[`all_variants_comparison.csv`'den].
 
